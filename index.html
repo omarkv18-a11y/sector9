@@ -1,0 +1,104 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>СЕКТОР 9: 950 Миров 3D</title>
+<script src="https://yandex.ru/games/sdk/v2"></script>
+<script src="three.min.js"></script>
+<style>
+*{box-sizing:border-box;user-select:none;margin:0;padding:0}
+body{background:#050811;color:#f8fafc;font-family:system-ui,sans-serif;overflow:hidden}
+canvas#gl{display:block;width:100vw;height:100vh}
+#hud{position:fixed;top:12px;left:12px;right:176px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none}
+.panel{background:#0b1222e6;border:1px solid #38bdf877;padding:9px 13px;border-radius:14px;display:flex;flex-direction:column;gap:5px;min-width:235px}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;gap:10px}
+.bar{width:100%;height:9px;background:#1e293b;border-radius:6px;overflow:hidden;border:1px solid #334155}
+.fill{height:100%;transition:width 0.1s}
+#hpBar{background:linear-gradient(90deg,#ef4444,#22c55e)}
+#shBar{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+#empBar{background:linear-gradient(90deg,#7c3aed,#c084fc)}
+#mm{position:fixed;top:12px;right:12px;width:152px;height:152px;border-radius:16px;border:2px solid #38bdf8;background:#020617eb}
+#cross{position:fixed;top:50%;left:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #38bdf8;border-radius:50%;pointer-events:none}
+#hitm{position:fixed;top:50%;left:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid #ef4444;transform:rotate(45deg);opacity:0;pointer-events:none;transition:opacity 0.08s}
+#dmgFlash{position:fixed;inset:0;background:radial-gradient(circle,transparent 55%,#ef444466 100%);opacity:0;pointer-events:none;transition:opacity 0.12s}
+#streakBox{position:fixed;top:138px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:900;color:#facc15;text-shadow:0 0 16px #f97316;opacity:0;pointer-events:none;transition:opacity 0.2s}
+#prompt{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);background:#0284c7f2;border:2px solid #bae6fd;padding:10px 22px;border-radius:14px;font-weight:800;font-size:16px;display:none;pointer-events:none}
+#bossBox{position:fixed;top:94px;left:50%;transform:translateX(-50%);width:360px;background:#1e1b2ee6;border:2px solid #ef4444;border-radius:12px;padding:8px 12px;display:none;pointer-events:none;text-align:center}
+#toast{position:fixed;bottom:20px;right:20px;background:#14532df2;border:2px solid #4ade80;padding:12px 18px;border-radius:14px;font-weight:800;font-size:14px;display:none;z-index:40}
+.modal{position:fixed;inset:0;background:#020617f2;display:flex;align-items:center;justify-content:center;padding:12px;z-index:20;overflow-y:auto}
+.lobby{background:#0f172a;border:2px solid #38bdf8;border-radius:22px;padding:18px;max-width:980px;width:100%;max-height:94vh;overflow-y:auto;box-shadow:0 20px 60px #000e}
+.card{background:#1e293b;border:2px solid #38bdf8;border-radius:20px;padding:24px;max-width:460px;width:100%;text-align:center}
+.topBar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #334155;padding-bottom:12px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{background:#1e293b;color:#cbd5e1;border:1px solid #334155;padding:9px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+.tab.act{background:#0284c7;color:#fff;border-color:#7dd3fc}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px}
+.scrollGrid{max-height:58vh;overflow-y:auto;padding-right:4px}
+.item{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.item.eq{border:2px solid #22c55e;background:#14532d33}
+.rar{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px}
+.btn{background:#2563eb;color:#fff;border:0;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer}
+.btn:hover{background:#1d4ed8}
+.btn.g{background:#16a34a}.btn.y{background:#eab308;color:#000}.btn.r{background:#dc2626}.btn.s{background:#475569}.btn.p{background:#9333ea}
+select,input[type=text]{width:100%;padding:10px;border-radius:10px;border:2px solid #38bdf8;background:#0f172a;color:#fff;font-size:14px;font-weight:700;margin-top:4px}
+.sl{margin:10px 0;text-align:left;font-size:14px;font-weight:700}
+.sl input{width:100%;accent-color:#38bdf8}
+</style><style id="s9-iframe-fix">html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#05070d;}</style>
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" async onload="try{window.vkBridge&&vkBridge.send('VKWebAppInit')}catch(e){}"></script>
+</head><body>
+<canvas id="gl"></canvas><canvas id="mm" width="152" height="152"></canvas><div id="cross"></div><div id="hitm"></div><div id="dmgFlash"></div><div id="streakBox"></div><div id="prompt"></div><div id="toast"></div>
+<div id="bossBox"><div id="bossName" style="font-size:13px;font-weight:800;color:#fca5a5;margin-bottom:4px">БОСС СЕКТОРА</div><div class="bar"><div id="bossBar" class="fill" style="background:#ef4444;width:100%"></div></div></div>
+<div id="hud">
+  <div class="panel">
+    <div class="row"><span id="wName">МИР 1</span><span id="hpTxt">100 HP</span><span id="shTxt" style="color:#38bdf8">🛡️ 0</span></div>
+    <div class="bar"><div id="hpBar" class="fill"></div></div>
+    <div class="bar" style="height:6px"><div id="shBar" class="fill"></div></div>
+    <div class="bar" style="height:5px"><div id="empBar" class="fill"></div></div>
+  </div>
+  <div class="panel">
+    <div class="row"><span id="coinsHud" style="color:#facc15">💰 0</span><span id="wepHud" style="color:#38bdf8">🔫 Пистолет</span><span id="monHud" style="color:#f87171">👾 0</span></div>
+    <div class="row"><span id="tsk">Генератор ❌ | Шифр ❌ | Тест ❌</span><span id="timerHud" style="color:#4ade80"></span></div>
+    <div class="row" style="font-size:11px;color:#94a3b8"><span>[ЛКМ] Огонь | [V] Луч-маяк | [Q] ЭМИ | [Space x2] Прыжок | [ESC] Меню</span></div>
+  </div>
+</div>
+
+<div id="lobbyM" class="modal"><div class="lobby">
+  <div class="topBar">
+    <div><h2 style="color:#38bdf8">🚀 ЛОББИ — СЕКТОР 9 (50 БОЛЬШИХ МИРОВ)</h2><span id="lRank" style="font-size:12px;color:#94a3b8">Ранг: Новичок | Побед: 0</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span id="lCoins" style="background:#1e293b;border:1px solid #facc15;color:#facc15;padding:8px 14px;border-radius:12px;font-weight:800">💰 0</span>
+      <button id="bonusBtn" class="btn y" onclick="claimBonus()">🎁 Бонус +200💰</button>
+      <button class="btn p" onclick="rewardCoins()">📺 +500💰 (Реклама)</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab act" onclick="showTab('Play',this)">🎮 Играть (950 миров)</button>
+    <button class="tab" onclick="showTab('Guns',this)">🔫 Оружейная (100)</button>
+    <button class="tab" onclick="showTab('Chars',this)">🦸 Персонажи (120)</button>
+    <button class="tab" onclick="showTab('Up',this)">⚡ Прокачка (25 ур.)</button>
+    <button class="tab" onclick="showTab('Ach',this)">🏆 Достижения</button>
+  </div>
+  <div id="tabPlay">
+    <div class="grid" style="margin-bottom:14px">
+      <div class="item"><b>Режим игры</b><select id="modeSel"><option value="camp">⚔️ Кампания (Гигантские карты + Боссы)</option><option value="peace">🕊️ Мирный: Исследователь (Без врагов)</option><option value="gold">💰 Мирный: Сбор Монет (120 сек)</option><option value="surv">🔥 Выживание (Бесконечные орды)</option></select></div>
+      <div class="item"><b>Сложность (7 уровней)</b><select id="diffSel"></select></div>
+      <div class="item"><b>Выбор 3D-мира (1–50)</b><select id="worldSel"></select></div>
+    </div>
+    <button class="btn g" style="width:100%;padding:15px;font-size:18px" onclick="startGame()">▶ ЗАПУСТИТЬ ИГРУ В 3D</button>
+  </div>
+  <div id="tabGuns" style="display:none"><input type="text" id="gunSearch" placeholder="🔍 Поиск среди 100 пушек..." oninput="renderLobby()" style="margin-bottom:10px"><div id="gunsGrid" class="grid scrollGrid"></div></div>
+  <div id="tabChars" style="display:none"><input type="text" id="charSearch" placeholder="🔍 Поиск среди 120 персонажей..." oninput="renderLobby()" style="margin-bottom:10px"><div id="charsGrid" class="grid scrollGrid"></div></div>
+  <div id="tabUp" class="grid scrollGrid" style="display:none"></div>
+  <div id="tabAch" class="grid scrollGrid" style="display:none"></div>
+</div></div>
+
+<div id="pauseM" class="modal" style="display:none"><div class="card"><h2 style="color:#38bdf8;margin-bottom:8px">ПАУЗА (ESC)</h2>
+  <div class="sl">Чувствительность мыши: <span id="sensVal">5.5</span><input id="sensIn" type="range" min="1" max="12" step="0.5" value="5.5" oninput="sens=+this.value;document.getElementById('sensVal').textContent=sens.toFixed(1)"></div>
+  <div class="sl">Скорость ходьбы: <span id="spdVal">6.2</span><input id="spdIn" type="range" min="3" max="11" step="0.2" value="6.2" oninput="baseSpd=+this.value;document.getElementById('spdVal').textContent=baseSpd.toFixed(1)"></div>
+  <button class="btn g" onclick="resumeGame()">ПРОДОЛЖИТЬ</button><button class="btn r" onclick="toLobby()">В ЛОББИ</button>
+</div></div>
+
+<div id="termM" class="modal" style="display:none"><div class="card"><h2 id="tTitle" style="color:#38bdf8;margin-bottom:10px"></h2><p id="tText" style="color:#e2e8f0;line-height:1.5;margin-bottom:12px"></p><div id="tBody"></div><button class="btn s" onclick="closeTerm()">Закрыть (ESC)</button></div></div>
+<div id="endM" class="modal" style="display:none"><div class="card"><h1 id="endTitle" style="color:#4ade80;margin-bottom:10px"></h1><p id="endDesc" style="color:#cbd5e1;margin-bottom:16px"></p><button class="btn g" onclick="toLobby()">ВЕРНУТЬСЯ В ЛОББИ</button></div></div>
+<script src="worlds.js"></script><script src="game.js"></script><script src="mobile.js"></script><!-- S9_950_START -->
+<script src="worlds950.js"></script>
+<!-- S9_950_END -->
+</body></html>
